@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String?   // null for OAuth users
+  image         String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  tickets       Ticket[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Event {
+  id              String   @id @default(cuid())
+  title           String   @unique
+  description     String
+  date            DateTime
+  venue           String
+  venueAddress    String?
+  image           String?
+  totalCapacity   Int      @default(0)
+  remainingTickets Int    @default(0)
+  price           Float    @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tickets         Ticket[]
+  reservations    TicketReservation[]
+}
+
+model Ticket {
+  id               String   @id @default(cuid())
+  userId           String
+  eventId          String
+  qrHash           String   @unique // Secure hash for QR code
+  status           String   @default("ACTIVE") // ACTIVE | USED | CANCELLED
+  purchaseTimestamp DateTime @default(now())
+  scannedAt        DateTime?
+  stripeSessionId  String?  // Idempotency: same session = already fulfilled
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([qrHash])
+  @@index([eventId, status])
+  @@index([stripeSessionId])
+}
+
+model TicketReservation {
+  id           String   @id @default(cuid())
+  eventId      String
+  userId       String?
+  sessionId    String?  // For guest checkout
+  expiresAt    DateTime
+  quantity     Int      @default(1)
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, expiresAt])
+}
