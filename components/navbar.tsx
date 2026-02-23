@@ -22,9 +22,14 @@ export function Navbar() {
               {session.user?.email?.endsWith(
                 process.env.NEXT_PUBLIC_STAFF_EMAIL_DOMAIN || "@fastticket.com"
               ) && (
-                <Link href="/scan">
-                  <Button variant="ghost">Scan Tickets</Button>
-                </Link>
+                <>
+                  <Link href="/admin">
+                    <Button variant="ghost">Admin</Button>
+                  </Link>
+                  <Link href="/scan">
+                    <Button variant="ghost">Scan Tickets</Button>
+                  </Link>
+                </>
               )}
               <span className="text-sm text-muted-foreground">
                 {session.user?.email}
